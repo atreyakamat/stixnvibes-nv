@@ -107,16 +107,21 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         )}
         {order.status === "new" && (
           <>
-            {fresh && (
+            {fresh && !online && (
               <p className="font-medium text-lemon">
                 Last step: send it to us on Instagram. We copy your order, you paste it in the chat with @{handle}.
+              </p>
+            )}
+            {fresh && online && (
+              <p className="font-medium text-lemon">
+                Your order is in. Pay below to confirm it. Questions? Message us on Instagram, it&apos;s optional.
               </p>
             )}
             <CopyAndDm
               handle={handle}
               message={message}
-              label={fresh ? "Copy order & open Instagram" : "Copy order & message us"}
-              className={`btn w-full justify-center ${fresh ? "btn-primary" : "btn-ghost"}`}
+              label={fresh && !online ? "Copy order & open Instagram" : "Copy order & message us"}
+              className={`btn w-full justify-center ${fresh && !online ? "btn-primary" : "btn-ghost"}`}
             />
           </>
         )}
