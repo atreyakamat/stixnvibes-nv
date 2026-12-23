@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 import { formatINR } from "@/lib/money";
 import { CopyAndDm, InstagramIcon } from "@/components/copy-and-dm";
 import { PayPanel } from "@/components/order/pay-panel";
-import { youpiConfig } from "@/lib/env";
+import { payProvider } from "@/lib/env";
 import { awaitingPayment, messageFor, totalIsFinal, viewKeyMatches } from "@/lib/orders";
 import { formatPhone } from "@/lib/phone";
 import { getStoreOrNull } from "@/lib/store";
@@ -63,7 +63,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const handle = settings.instagramHandle;
   const shippingKnown = totalIsFinal(order, settings.freeShippingAbovePaise);
   const unpaid = awaitingPayment(order);
-  const online = unpaid && shippingKnown && youpiConfig() !== null;
+  const online = unpaid && shippingKnown && payProvider() !== null;
   const upi =
     unpaid && settings.upiId
       ? upiLink({ upiId: settings.upiId, name: settings.upiName || "Stix N Vibes", amountPaise: shippingKnown ? order.totalPaise : null, note: `Stix N Vibes ${order.number}` })

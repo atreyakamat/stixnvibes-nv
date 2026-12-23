@@ -98,3 +98,31 @@ export function youpiConfig() {
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return null;
   return { origin: url.origin, merchantId, webhookSecret };
 }
+
+/**
+ * Razorpay Payment Links. Off unless the key id, key secret and webhook secret
+ * are all set. Test keys (rzp_test_...) work the same way and move no money.
+ */
+export function razorpayConfig() {
+  const keyId = process.env.RAZORPAY_KEY_ID ?? "";
+  const keySecret = process.env.RAZORPAY_KEY_SECRET ?? "";
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? "";
+  if (!/^rzp_(test|live)_\w+$/.test(keyId) || !keySecret || webhookSecret.length < 16) return null;
+  return { keyId, keySecret, webhookSecret };
+}
+
+export type PayProvider = "razorpay" | "youpi";
+
+/**
+ * Which gateway "Pay now" uses. PAY_PROVIDER picks one (razorpay | youpi | off).
+ * Unset keeps the old behaviour: YouPI when it's configured, else none.
+ * A provider that is picked but not configured counts as off, so the order
+ * page shows the UPI QR instead of a broken button.
+ */
+export function payProvider(): PayProvider | null {
+  const pick = (process.env.PAY_PROVIDER ?? "").trim().toLowerCase();
+  if (pick === "off") return null;
+  if (pick === "razorpay") return razorpayConfig() ? "razorpay" : null;
+  if (pick === "youpi" || pick === "") return youpiConfig() ? "youpi" : null;
+  return null;
+}
