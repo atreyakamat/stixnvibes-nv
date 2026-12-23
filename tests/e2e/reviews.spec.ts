@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("admin publishes a waiting review with a reply", async ({ page }) => {
+test("admin publishes a waiting review with a reply", async ({ page }, testInfo) => {
+  // Publishing changes the demo data the one server shares between projects,
+  // so the phone run would find nothing waiting. Run it once.
+  test.skip(testInfo.project.name !== "desktop", "changes shared demo data; runs on desktop only");
   await page.goto("/admin/login");
   await page.getByLabel("Email").fill("demo@stixnvibes.com");
   await page.getByLabel("Password").fill("demo-admin");
