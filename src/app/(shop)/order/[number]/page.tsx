@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 import { formatINR } from "@/lib/money";
 import { CopyAndDm, InstagramIcon } from "@/components/copy-and-dm";
 import { PayPanel } from "@/components/order/pay-panel";
-import { youpiConfig } from "@/lib/env";
+import { payProvider } from "@/lib/env";
 import { awaitingPayment, messageFor, totalIsFinal, viewKeyMatches } from "@/lib/orders";
 import { formatPhone } from "@/lib/phone";
 import { getStoreOrNull } from "@/lib/store";
@@ -63,7 +63,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const handle = settings.instagramHandle;
   const shippingKnown = totalIsFinal(order, settings.freeShippingAbovePaise);
   const unpaid = awaitingPayment(order);
-  const online = unpaid && shippingKnown && youpiConfig() !== null;
+  const online = unpaid && shippingKnown && payProvider() !== null;
   const upi =
     unpaid && settings.upiId
       ? upiLink({ upiId: settings.upiId, name: settings.upiName || "Stix N Vibes", amountPaise: shippingKnown ? order.totalPaise : null, note: `Stix N Vibes ${order.number}` })
@@ -107,16 +107,21 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         )}
         {order.status === "new" && (
           <>
-            {fresh && (
+            {fresh && !online && (
               <p className="font-medium text-lemon">
                 Last step: send it to us on Instagram. We copy your order, you paste it in the chat with @{handle}.
+              </p>
+            )}
+            {fresh && online && (
+              <p className="font-medium text-lemon">
+                Your order is in. Pay below to confirm it. Questions? Message us on Instagram, it&apos;s optional.
               </p>
             )}
             <CopyAndDm
               handle={handle}
               message={message}
-              label={fresh ? "Copy order & open Instagram" : "Copy order & message us"}
-              className={`btn w-full justify-center ${fresh ? "btn-primary" : "btn-ghost"}`}
+              label={fresh && !online ? "Copy order & open Instagram" : "Copy order & message us"}
+              className={`btn w-full justify-center ${fresh && !online ? "btn-primary" : "btn-ghost"}`}
             />
           </>
         )}

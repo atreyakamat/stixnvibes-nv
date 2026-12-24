@@ -8,7 +8,7 @@ export type PayPanelProps = {
   viewKey: string;
   /** "₹120.00": shown on the buttons. */
   amount: string;
-  /** Online payment through YouPI is set up for this order. */
+  /** Online payment (Razorpay or YouPI) is set up for this order. */
   online: boolean;
   /** Back from the gateway and not marked paid yet. */
   returning: boolean;

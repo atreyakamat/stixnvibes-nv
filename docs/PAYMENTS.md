@@ -1,6 +1,6 @@
-# Online payments with YouPI PG (optional)
+# Online payments (optional)
 
-The order page can take UPI payments through [YouPI PG](https://github.com/youpi-pg/YouPI-PG), a self-hosted UPI gateway, running on the home lab. When it's off, down or slow, customers get the UPI QR and a WhatsApp button instead, so orders never get stuck.
+The order page can take payments online through Razorpay or YouPI PG. When the gateway is off, down or slow, customers get the UPI QR and a WhatsApp button instead, so orders never get stuck. The diagram below shows the YouPI flow; Razorpay works the same way, with Razorpay in place of YouPI and no bank SMS reading.
 
 ```
 Customer taps "Pay ₹X now" ──► shop asks YouPI for a payment (4 s limit)
@@ -16,6 +16,32 @@ YouPI sees the payment          You check your bank app and mark the order Paid
    ▼
 Signed webhook ──► shop marks the order Paid, takes stock, emails you
 ```
+
+## Pick a gateway
+
+`PAY_PROVIDER` on Netlify picks what "Pay now" uses: `razorpay`, `youpi` or `off`. Unset keeps the old behaviour (YouPI when it's set up). Whatever is picked, if it's down or not set up the order page shows the UPI QR and WhatsApp button, so no order gets stuck.
+
+| Gateway | Fee (from its pricing page, Dec 2026) | Setup / yearly | Runs where | Notes |
+| --- | --- | --- | --- | --- |
+| Razorpay (built here) | 2% + 18% GST per payment | ₹0 / ₹0 | Razorpay | Payment Links: UPI, cards, netbanking. Confirms by signed webhook. KYC needed for live keys |
+| Cashfree | 1.95% + GST (new-merchant offer waives domestic fees up to ₹20 lakh) | ₹0 / premium plans only | Cashfree | Similar payment-link API; about half a day to add |
+| PhonePe PG | 1.99% shown, "Free" during an offer (terms apply) | ₹0 / ₹0 | PhonePe | Similar; about half a day to add |
+| YouPI (current) | none | none | Your home lab | Experimental, about 20 payments a day, reads bank SMS, needs a public tunnel |
+| UPI QR only (`off`) | none | none | Nothing | You check the bank app and mark orders Paid by hand |
+
+Check each pricing page before signing up; offers change.
+
+## Razorpay
+
+1. Sign up at razorpay.com and finish KYC (needed for live payments; test mode works straight away).
+2. Dashboard → Account & Settings → API keys: generate a key. Put `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on Netlify.
+3. Dashboard → Webhooks → Add: URL `https://shop.stixnvibes.com/api/payments/razorpay`, event `payment_link.paid`, and a secret of 32+ random characters (`openssl rand -hex 32`). Put the same secret in `RAZORPAY_WEBHOOK_SECRET`.
+4. Set `PAY_PROVIDER=razorpay` and redeploy.
+5. Test with `rzp_test_` keys first: place an order, tap "Pay now", pay with Razorpay's test UPI ID, and check the order turns Paid.
+
+How it works: "Pay now" creates a Payment Link for the exact order total (4 to 6 second limit, else the QR shows). Razorpay sends the customer back to the order page, and its signed webhook marks the order Paid only if the amount matches the total exactly. A retried webhook changes nothing. Anything odd is emailed to you and the order is left alone.
+
+# YouPI PG
 
 ## Read this first
 

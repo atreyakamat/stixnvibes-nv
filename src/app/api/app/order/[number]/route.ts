@@ -1,7 +1,7 @@
 import { json } from "@/lib/api";
 import { appOrder } from "@/lib/app-api";
 import { ORDER_NUMBER_RE } from "@/lib/constants";
-import { youpiConfig } from "@/lib/env";
+import { payProvider } from "@/lib/env";
 import { viewKeyMatches } from "@/lib/orders";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStoreOrNull } from "@/lib/store";
@@ -17,5 +17,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/app/order/[numbe
   // Same answer for a wrong key and a missing order.
   if (!store || !order || !viewKeyMatches(order, key)) return json({ error: "Order not found." }, 404);
   const settings = await store.getSettings();
-  return json({ order: appOrder(order, key!, settings, youpiConfig() !== null) });
+  return json({ order: appOrder(order, key!, settings, payProvider() !== null) });
 }

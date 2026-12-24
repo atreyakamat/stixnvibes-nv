@@ -2,11 +2,12 @@ import { z } from "zod";
 import { site } from "@/content/site";
 import { json, readJson } from "@/lib/api";
 import { ORDER_NUMBER_RE } from "@/lib/constants";
-import { storeMode, youpiConfig } from "@/lib/env";
+import { payProvider, razorpayConfig, storeMode, youpiConfig } from "@/lib/env";
 import { awaitingPayment, orderPath, totalIsFinal, viewKeyMatches } from "@/lib/orders";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStoreOrNull } from "@/lib/store";
-import { startPayment } from "@/lib/youpi";
+import * as razorpay from "@/lib/razorpay";
+import * as youpi from "@/lib/youpi";
 
 const bodySchema = z.object({ number: z.string().toUpperCase().regex(ORDER_NUMBER_RE), key: z.string().min(1).max(100) });
 
@@ -24,17 +25,18 @@ export async function POST(req: Request) {
   const settings = await store.getSettings();
   if (!totalIsFinal(order, settings.freeShippingAbovePaise)) return json({ error: "We'll confirm the delivery charge first." }, 409);
 
-  const cfg = youpiConfig();
-  if (!cfg) return json({ fallback: true }, 503);
-  const started = await startPayment(cfg, {
+  const provider = payProvider();
+  if (!provider) return json({ fallback: true }, 503);
+  const start = {
     orderNumber: order.number,
     amountPaise: order.totalPaise,
     // Previews run on their own address; the live shop always uses its own domain.
     returnUrl: `${storeMode() === "demo" ? new URL(req.url).origin : site.url}${orderPath(order)}&paid=1`,
     customer: { name: order.customerName, phone: order.customerPhone },
-  });
+  };
+  const started = provider === "razorpay" ? await razorpay.startPayment(razorpayConfig()!, start) : await youpi.startPayment(youpiConfig()!, start);
   if (!started) {
-    console.warn(`[pay] YouPI unavailable for ${order.number}; showing the QR instead`);
+    console.warn(`[pay] ${provider} unavailable for ${order.number}; showing the QR instead`);
     return json({ fallback: true }, 503);
   }
   return json({ url: started.checkoutUrl });
